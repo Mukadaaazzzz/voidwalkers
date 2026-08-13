@@ -4,11 +4,21 @@ import Image from "next/image";
 import { useRef } from "react";
 
 const walkers = [
-  "/collection/walker-01.jpg",
-  "/collection/walker-02.jpg",
-  "/collection/walker-03.jpg",
-  "/collection/walker-04.jpg",
-  "/collection/walker-05.jpg",
+  {
+    src: "/collection/walker-01.jpg",
+    name: "GNOMI",
+    title: "The Spearbearer",
+  },
+  {
+    src: "/collection/walker-02.jpg",
+    name: "PIX",
+    title: "The Glitchwalker",
+  },
+  {
+    src: "/collection/walker-03.jpg",
+    name: "ZYHR",
+    title: "The Void Shaman",
+  },
 ];
 
 export default function Collection() {
@@ -64,30 +74,33 @@ export default function Collection() {
         ref={scroller}
         className="gallery-scroll flex gap-4 overflow-x-auto px-5 pb-4 sm:gap-5 sm:px-8 lg:px-[max(2rem,calc((100vw-72rem)/2+2rem))]"
       >
-        {walkers.map((src, i) => (
+        {walkers.map((walker, i) => (
           <article
-            key={src}
-            className="walker-card group relative w-[min(78vw,280px)] shrink-0 overflow-hidden rounded-2xl border border-white/10 bg-elevated sm:w-75"
+            key={walker.src}
+            className="walker-card group relative w-[min(78vw,280px)] shrink-0 overflow-hidden rounded-2xl border border-white/10 bg-elevated sm:w-[300px]"
           >
             <div className="relative aspect-square overflow-hidden bg-surface">
               <Image
-                src={src}
-                alt={`Voidwalker ${i + 1}`}
+                src={walker.src}
+                alt={`${walker.name} — ${walker.title}`}
                 fill
                 sizes="300px"
                 className="object-cover transition duration-500 group-hover:scale-105"
                 priority={i < 2}
               />
-              <div className="pointer-events-none absolute inset-x-0 bottom-0 bg-linear-to-t from-void/80 to-transparent p-4 opacity-0 transition group-hover:opacity-100">
-                <p className="font-mono text-[0.65rem] uppercase tracking-[0.16em] text-lime">
-                  Walker
+              <div className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-void via-void/60 to-transparent p-4 sm:p-5">
+                <p className="font-display text-base font-semibold tracking-wide text-white">
+                  {walker.name}
+                </p>
+                <p className="mt-0.5 text-xs tracking-wide text-lime">
+                  {walker.title}
                 </p>
               </div>
             </div>
           </article>
         ))}
 
-        <article className="walker-card flex w-[min(78vw,280px)] shrink-0 flex-col items-center justify-center rounded-2xl border border-dashed border-lime/25 bg-lime/5 px-6 py-16 text-center sm:w-75">
+        <article className="walker-card flex w-[min(78vw,280px)] shrink-0 flex-col items-center justify-center rounded-2xl border border-dashed border-lime/25 bg-lime/5 px-6 py-16 text-center sm:w-[300px]">
           <Image
             src="/brand/logo-mark.jpg"
             alt=""

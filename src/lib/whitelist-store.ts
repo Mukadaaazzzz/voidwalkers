@@ -3,6 +3,18 @@ import { getSupabaseAdmin } from "@/lib/supabase-server";
 export type WhitelistEntry = {
   wallet: string;
   createdAt: string;
+  followed: boolean;
+  liked: boolean;
+  commented: boolean;
+  reposted: boolean;
+  engagedAt: string | null;
+};
+
+export type Engagement = {
+  followed: boolean;
+  liked: boolean;
+  commented: boolean;
+  reposted: boolean;
 };
 
 export async function readWhitelist(): Promise<WhitelistEntry[]> {
@@ -10,7 +22,9 @@ export async function readWhitelist(): Promise<WhitelistEntry[]> {
 
   const { data, error } = await supabase
     .from("whitelist")
-    .select("wallet, created_at")
+    .select(
+      "wallet, created_at, followed, liked, commented, reposted, engaged_at"
+    )
     .order("created_at", { ascending: true });
 
   if (error) {
@@ -21,11 +35,17 @@ export async function readWhitelist(): Promise<WhitelistEntry[]> {
   return (data ?? []).map((row) => ({
     wallet: row.wallet as string,
     createdAt: row.created_at as string,
+    followed: Boolean(row.followed),
+    liked: Boolean(row.liked),
+    commented: Boolean(row.commented),
+    reposted: Boolean(row.reposted),
+    engagedAt: (row.engaged_at as string | null) ?? null,
   }));
 }
 
 export async function addWallet(
-  wallet: string
+  wallet: string,
+  engagement: Engagement
 ): Promise<{ ok: true; duplicate?: boolean } | { ok: false; error: string }> {
   const normalized = wallet.trim();
 
@@ -37,15 +57,60 @@ export async function addWallet(
     };
   }
 
-  const supabase = getSupabaseAdmin();
+  if (
+    !engagement.followed ||
+    !engagement.liked ||
+    !engagement.commented ||
+    !engagement.reposted
+  ) {
+    return {
+      ok: false,
+      error:
+        "Complete all steps: follow, like, comment, and repost.",
+    };
+  }
 
-  // Insert; ignore duplicate key (unique on wallet / lower(wallet))
+  const supabase = getSupabaseAdmin();
+  const engagedAt = new Date().toISOString();
+  const flags = {
+    followed: true,
+    liked: true,
+    commented: true,
+    reposted: true,
+    engaged_at: engagedAt,
+  };
+
+  const { data: existing, error: lookupError } = await supabase
+    .from("whitelist")
+    .select("id")
+    .ilike("wallet", normalized)
+    .maybeSingle();
+
+  if (lookupError) {
+    console.error("[whitelist] lookup error:", lookupError);
+    return { ok: false, error: "Could not save wallet. Try again." };
+  }
+
+  if (existing?.id) {
+    const { error: updateError } = await supabase
+      .from("whitelist")
+      .update(flags)
+      .eq("id", existing.id);
+
+    if (updateError) {
+      console.error("[whitelist] update error:", updateError);
+      return mapDbError(updateError.message, updateError.code);
+    }
+
+    return { ok: true, duplicate: true };
+  }
+
   const { error: insertError } = await supabase.from("whitelist").insert({
     wallet: normalized,
+    ...flags,
   });
 
   if (insertError) {
-    // Unique violation — already registered
     if (
       insertError.code === "23505" ||
       /duplicate|unique/i.test(insertError.message)
@@ -60,56 +125,53 @@ export async function addWallet(
       hint: insertError.hint,
     });
 
-    // Common setup mistakes
-    if (
-      /relation .* does not exist|Could not find the table/i.test(
-        insertError.message
-      )
-    ) {
-      return {
-        ok: false,
-        error:
-          "Whitelist table not found. Run supabase/whitelist.sql in the SQL Editor.",
-      };
-    }
-
-    if (/permission denied|row-level security/i.test(insertError.message)) {
-      return {
-        ok: false,
-        error:
-          "Permission denied. Use the service_role key (not anon) in SUPABASE_SERVICE_ROLE_KEY.",
-      };
-    }
-
-    return {
-      ok: false,
-      error: insertError.message || "Could not save wallet. Try again.",
-    };
+    return mapDbError(insertError.message, insertError.code);
   }
 
   return { ok: true };
 }
 
-/**
- * Accept common wallet shapes:
- * - EVM: 0x + 40 hex (42 chars total)
- * - Other chains: base58 / alnum, typically 20–64 chars
- * - Slightly looser so RH / mixed formats still work
- */
+function mapDbError(
+  message: string,
+  code?: string
+): { ok: false; error: string } {
+  if (/relation .* does not exist|Could not find the table/i.test(message)) {
+    return {
+      ok: false,
+      error:
+        "Whitelist table not found. Run supabase/whitelist.sql in the SQL Editor.",
+    };
+  }
+
+  if (/column .* does not exist/i.test(message)) {
+    return {
+      ok: false,
+      error:
+        "Database needs an update. Re-run supabase/whitelist.sql to add engagement columns.",
+    };
+  }
+
+  if (/permission denied|row-level security/i.test(message)) {
+    return {
+      ok: false,
+      error:
+        "Permission denied. Use the service_role key (not anon) in SUPABASE_SERVICE_ROLE_KEY.",
+    };
+  }
+
+  return {
+    ok: false,
+    error: message || code || "Could not save wallet. Try again.",
+  };
+}
+
 export function isValidWallet(wallet: string): boolean {
   const w = wallet.trim();
   if (w.length < 10 || w.length > 128) return false;
 
-  // Standard EVM
   if (/^0x[a-fA-F0-9]{40}$/.test(w)) return true;
-
-  // 0x with mixed length (some chains pad differently)
   if (/^0x[a-fA-F0-9]{20,64}$/.test(w)) return true;
-
-  // Base58 / alphanumeric (Solana-style etc.) — no spaces
   if (/^[1-9A-HJ-NP-Za-km-z]{32,64}$/.test(w)) return true;
-
-  // Generic chain address without separators
   if (/^[a-zA-Z0-9]{20,64}$/.test(w)) return true;
 
   return false;

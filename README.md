@@ -27,38 +27,40 @@ Open [http://localhost:3000](http://localhost:3000).
 | `npm run start` | Serve production build   |
 | `npm run lint`  | Run ESLint               |
 
-## Whitelist (Supabase)
+## Whitelist (Supabase + X engagement)
 
-Form → `POST /api/whitelist` → row in Supabase `whitelist` table. UI on success: **Application accepted**. Duplicates are ignored.
+Two-step quest:
 
-### 1. Create the table
+1. **Drop wallet**
+2. **X quest** — follow [@walkersofvoid](https://x.com/walkersofvoid), then like / comment / repost the quest tweet
 
-Supabase → **SQL Editor** → run:
+Submit → `POST /api/whitelist` → Supabase `whitelist` row. UI: **Application accepted**.
+
+### 1. Create / update the table
+
+Supabase → **SQL Editor** → run (safe to re-run):
 
 ```
 supabase/whitelist.sql
 ```
 
-### 2. Env vars
+Adds columns: `followed`, `liked`, `commented`, `reposted`, `engaged_at`.
 
-Copy `.env.example` → `.env.local`. From **Project Settings → API**:
+### 2. Env vars
 
 ```env
 NEXT_PUBLIC_SUPABASE_URL=https://xxxx.supabase.co
-SUPABASE_SERVICE_ROLE_KEY=eyJ...   # service_role secret
+SUPABASE_SERVICE_ROLE_KEY=eyJ...
+NEXT_PUBLIC_WHITELIST_TWEET_URL=https://x.com/walkersofvoid/status/2087941172136222817
 WHITELIST_ADMIN_SECRET=your-export-secret
 ```
 
-Restart `npm run dev` after saving. Never put the service role key in client code.
+Quest tweet is also baked into `src/lib/site-config.ts` as a fallback. Restart `npm run dev` after env changes.
 
 ### 3. View wallets
 
 - Supabase → **Table Editor** → `whitelist`
-- Or:
-
-```bash
-curl -H "x-admin-secret: your-export-secret" http://localhost:3000/api/whitelist
-```
+- Or: `curl -H "x-admin-secret: …" http://localhost:3000/api/whitelist`
 
 ## Brand
 

@@ -6,9 +6,15 @@ export const dynamic = "force-dynamic";
 
 export async function POST(request: Request) {
   try {
-    let body: { wallet?: string };
+    let body: {
+      wallet?: string;
+      followed?: boolean;
+      liked?: boolean;
+      commented?: boolean;
+      reposted?: boolean;
+    };
     try {
-      body = (await request.json()) as { wallet?: string };
+      body = (await request.json()) as typeof body;
     } catch {
       return NextResponse.json({ error: "Invalid request body." }, { status: 400 });
     }
@@ -21,7 +27,14 @@ export async function POST(request: Request) {
       );
     }
 
-    const result = await addWallet(wallet);
+    const engagement = {
+      followed: Boolean(body.followed),
+      liked: Boolean(body.liked),
+      commented: Boolean(body.commented),
+      reposted: Boolean(body.reposted),
+    };
+
+    const result = await addWallet(wallet, engagement);
 
     if (!result.ok) {
       return NextResponse.json({ error: result.error }, { status: 400 });
@@ -52,7 +65,6 @@ export async function POST(request: Request) {
   }
 }
 
-/** Export list: GET /api/whitelist with header x-admin-secret */
 export async function GET(request: Request) {
   const secret = process.env.WHITELIST_ADMIN_SECRET;
   const provided = request.headers.get("x-admin-secret");
