@@ -1,0 +1,224 @@
+@import "tailwindcss";
+
+:root {
+  --void-black: #050505;
+  --void-surface: #0c0c0c;
+  --void-elevated: #121212;
+  --void-border: #1f1f1f;
+  --void-muted: #6b6b6b;
+  --void-dim: #9a9a9a;
+  --void-text: #f2f2f2;
+  --void-lime: #c8ff00;
+  --void-lime-dim: #9fcc00;
+  --void-lime-glow: rgba(200, 255, 0, 0.15);
+  --void-lime-soft: rgba(200, 255, 0, 0.08);
+}
+
+@theme inline {
+  --color-background: var(--void-black);
+  --color-foreground: var(--void-text);
+  --color-void: var(--void-black);
+  --color-surface: var(--void-surface);
+  --color-elevated: var(--void-elevated);
+  --color-border: var(--void-border);
+  --color-muted: var(--void-muted);
+  --color-dim: var(--void-dim);
+  --color-lime: var(--void-lime);
+  --color-lime-dim: var(--void-lime-dim);
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
+  --font-display: var(--font-display);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  background: var(--void-black);
+  color: var(--void-text);
+  font-family: var(--font-geist-sans), system-ui, sans-serif;
+  overflow-x: hidden;
+}
+
+::selection {
+  background: var(--void-lime);
+  color: #050505;
+}
+
+/* Subtle grain overlay */
+.grain::before {
+  content: "";
+  pointer-events: none;
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  opacity: 0.035;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+/* Progress bar fill */
+.void-bar {
+  background: linear-gradient(
+    90deg,
+    var(--void-lime) 0%,
+    var(--void-lime-dim) 100%
+  );
+  box-shadow: 0 0 20px var(--void-lime-glow);
+}
+
+/* Card hover glow */
+.walker-card {
+  transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.35s ease, border-color 0.35s ease;
+}
+
+.walker-card:hover {
+  transform: translateY(-6px) scale(1.02);
+  box-shadow: 0 20px 50px -20px var(--void-lime-glow);
+  border-color: rgba(200, 255, 0, 0.35);
+}
+
+/* Horizontal gallery scroll hide scrollbar */
+.gallery-scroll {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.gallery-scroll::-webkit-scrollbar {
+  display: none;
+}
+
+/* FAQ accordion open animation */
+.faq-answer {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows 0.3s ease;
+}
+
+.faq-answer.open {
+  grid-template-rows: 1fr;
+}
+
+.faq-answer > div {
+  overflow: hidden;
+}
+
+/* Order timeline connector */
+.order-line {
+  background: linear-gradient(
+    180deg,
+    transparent 0%,
+    var(--void-lime) 15%,
+    var(--void-lime) 85%,
+    transparent 100%
+  );
+  opacity: 0.35;
+}
+
+/* Soft radial glow behind hero */
+.hero-glow {
+  background: radial-gradient(
+    ellipse 70% 50% at 50% 40%,
+    var(--void-lime-soft) 0%,
+    transparent 70%
+  );
+}
+
+/* Pixel-ish button press */
+.btn-void {
+  position: relative;
+  overflow: hidden;
+  transition: transform 0.15s ease, box-shadow 0.2s ease, background 0.2s ease;
+}
+
+.btn-void::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    120deg,
+    transparent 30%,
+    rgba(255, 255, 255, 0.12) 50%,
+    transparent 70%
+  );
+  transform: translateX(-120%);
+  transition: transform 0.5s ease;
+}
+
+.btn-void:hover::after {
+  transform: translateX(120%);
+}
+
+.btn-void:active {
+  transform: scale(0.98);
+}
+
+/* Section label pill */
+.section-label {
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  font-size: 0.7rem;
+  color: var(--void-lime);
+  font-weight: 600;
+}
+
+/* Marquee for ambient movement */
+@keyframes marquee {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+.marquee-track {
+  animation: marquee 40s linear infinite;
+}
+
+@keyframes pulse-lime {
+  0%,
+  100% {
+    opacity: 0.5;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+.pulse-lime {
+  animation: pulse-lime 2.4s ease-in-out infinite;
+}
+
+@keyframes fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.fade-up {
+  animation: fade-up 0.7s ease both;
+}
+
+.fade-up-delay-1 {
+  animation-delay: 0.1s;
+}
+.fade-up-delay-2 {
+  animation-delay: 0.2s;
+}
+.fade-up-delay-3 {
+  animation-delay: 0.3s;
+}
+.fade-up-delay-4 {
+  animation-delay: 0.4s;
+}
